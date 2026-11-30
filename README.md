@@ -53,7 +53,7 @@ The application does not retrieve files from your phone or log into Adidas. A ZI
 4. Click a row and choose **Export activity…**, or check rows and choose **Export selected…**. **Select visible GPS** selects the visible rows with a GPS file. Changing filters deselects hidden rows, so bulk export always applies to visible selections.
 5. Choose a new `.gpx` filename for an individual export, or an existing output folder for bulk export. Existing files are never overwritten. Bulk export skips existing files, continues past individual failures, and reports each outcome under **Details and export results**.
 
-“Available (unvalidated)” means `gps.bin` exists. Its structure, coordinates and timestamps are validated during export; successful exports show “Validated”. An activity without a GPS file remains visible but cannot be selected for export. Use **Cancel** to stop importing/exporting. Completed exports remain; incomplete GPX files are removed. Closing during work cancels it and waits for cleanup.
+“Available (unvalidated)” means `gps.bin` exists. Its structure, coordinates and timestamps are validated during export; successful exports show “Validated”. An activity without a GPS file remains visible but cannot be selected for export. Use **Cancel** to stop importing/exporting. Completed exports remain; incomplete temporary GPX files are removed when filesystem permissions and locks allow cleanup. Closing during work cancels it and waits for the operation to finish.
 
 The app displays import warnings for unreadable databases, invalid rows and duplicate IDs. Duplicate selection is deterministic: prefer a record with a local trace, then the first database in path order. Correct the source snapshot if conflicting metadata matters.
 
@@ -112,7 +112,7 @@ This uses the [official uploads API](https://developers.strava.com/docs/uploads/
 - Temporary copies are removed on normal completion/source replacement. A crash, forced termination or filesystem lock may leave `adidas-gpx-*` folders in your OS temporary directory. These contain private data; remove only this app's abandoned folders after closing the app. Cleanup is ordinary deletion, not secure erasure.
 - ZIP imports are restricted to recognised databases/WALs and GPS files, with a 512 MiB selected-data limit and 100,000-entry limit. Database/WAL pairs are limited to 512 MiB, and individual GPS reads to 64 MiB. These bounds protect memory/disk usage and can reject unusually large datasets.
 - GPX preserves all decoded points, elevation and UTC millisecond timestamps. No smoothing, interpolation or pause inference is applied. Other platforms may recalculate distance, moving time, elevation and calories.
-- The observed binary layout requires at least two points. Unsupported layouts, incomplete traces, invalid coordinates and decreasing timestamps are rejected. See [FORMAT.md](FORMAT.md).
+- The observed binary layout requires at least two points. Unsupported layouts, incomplete traces, invalid coordinates and decreasing timestamps are rejected. See [FORMAT.md in the source repository](https://github.com/viniciusbarbosa12/adidas-gpx-exporter/blob/main/FORMAT.md); it is not bundled in release archives.
 - Only running (sport ID 1) and walking (19) have friendly mappings. Other sports remain numeric. Heart rate, cadence, additional formats, maps and automatic synchronization are outside v1.0.0.
 - Keep ZIPs, GPS files, databases, exported GPX and credentials outside Git. `.gitignore` helps but is not a guarantee. All automated fixtures are generated synthetic data.
 
@@ -138,10 +138,12 @@ pwsh -File scripts/Package.ps1 -Runtime win-x64
 
 Archives and checksums are written to `artifacts/packages/`. Native libraries remain alongside each executable; keep them together. Trimming and Native AOT are not enabled.
 
-The release workflow tests and packages all four targets. Manual workflow runs upload CI artifacts only; a future version tag also prepares a **draft** GitHub Release for maintainer review. It does not automatically publish the draft. Creating tags or publishing releases is a separate maintainer action.
+The release workflow tests and packages all four targets. Manual runs against branches upload CI artifacts only. Runs against tag refs, including a manual run targeting a tag, also prepare a **draft** GitHub Release for maintainer review. The workflow does not automatically publish the draft. Creating tags, triggering release automation or publishing releases requires separate maintainer authorization.
 
 ## Contributing and licence
 
-Use small, focused changes and synthetic fixtures. Run the solution tests before submitting a pull request. For bug reports, include the application version, OS, source layout and a redacted error message; do not attach real activity archives, GPS coordinates, account databases or tokens.
+Start with the [engineering guide](https://github.com/viniciusbarbosa12/adidas-gpx-exporter/blob/main/docs/README.md) for architecture, business rules, configuration, tests, release behavior, known issues and ADRs. Coding agents should read [AGENTS.md](https://github.com/viniciusbarbosa12/adidas-gpx-exporter/blob/main/AGENTS.md). These source-checkout documents are not bundled with portable releases.
+
+Use small, focused changes and synthetic fixtures. Run the relevant solution tests when authorized before submitting a pull request, and report unexecuted checks. For bug reports, include the application version, OS, source layout and a redacted error message; do not attach real activity archives, GPS coordinates, account databases or tokens.
 
 MIT: see [LICENSE](LICENSE). Bundled dependencies have their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project is not affiliated with adidas, Runtastic, Apple or Strava.
