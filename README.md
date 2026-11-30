@@ -1,40 +1,96 @@
 # Adidas GPX Exporter
 
-An unofficial, local-first .NET tool that exports your own adidas Running workouts from the iOS app's shared Documents folder into GPX 1.1. No adidas credentials, partner API, full iPhone backup, subscription, or jailbreak required. Import the GPX into Strava or another compatible service.
+An unofficial, local-first desktop app and CLI for exporting your own adidas Running activities to GPX 1.1. Built with C#, .NET 10 and Avalonia for Windows, Linux and macOS. MIT licensed, with no paid dependencies.
 
-> Experimental: the local binary format is undocumented and may change. Only workouts with a complete locally available GPS trace can be exported. This project is not affiliated with adidas, Runtastic, Apple or Strava.
+Browse activities, search by sport/date/ID, filter dates, and export one activity or a selection. Import the resulting GPX into [Strava](https://www.strava.com/upload/select) or another compatible service.
 
-## Quick start (Windows)
+> The supported source is a copy of the **iOS app's shared Documents folder**, or a ZIP containing that layout. This is not a general importer for Adidas account-download archives, Android data, or full phone backups. The binary format is undocumented and may change. Only complete, locally cached GPS traces can be exported.
 
-1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Apple Devices](https://support.apple.com/en-us/120402).
-2. Connect and unlock your iPhone; trust your computer if prompted.
-3. In Apple Devices, choose your phone → **Files → Running**. Save the `RTSportActivities` and `RTSportActivitiesTraceData` directories to the same local parent folder. Include the SQLite WAL file if present. Stop recording first; copy the files as a consistent snapshot. Do not delete or modify files on the phone.
-4. Clone this repository and open a terminal in its root. Run:
+## Installation
 
-```powershell
-dotnet run --project src/AdidasGpx -- "C:\private\adidas"
+Download the matching archive from [GitHub Releases](https://github.com/viniciusbarbosa12/adidas-gpx-exporter/releases) when a release is available. v1.0.0 packaging is configured; building this source does not publish a release.
+
+| Platform | Archive suffix | Desktop application |
+| --- | --- | --- |
+| Windows, Intel/AMD 64-bit | `win-x64.zip` | `desktop/AdidasGpx.Desktop.exe` |
+| Linux, Intel/AMD 64-bit | `linux-x64.tar.gz` | `desktop/AdidasGpx.Desktop` |
+| macOS, Intel | `osx-x64.tar.gz` | `Adidas GPX Exporter.app` |
+| macOS, Apple Silicon | `osx-arm64.tar.gz` | `Adidas GPX Exporter.app` |
+
+Extract the **entire archive** before launching. Each package includes the desktop app, a separate `cli` directory, the .NET runtime, licence notices and this guide. No SDK or separately installed .NET runtime is needed. Optional `.sha256` files let you verify the archive checksum.
+
+Use a [currently supported .NET 10 operating system](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md). The macOS application bundle requires macOS 15 or later. Linux desktop support uses X11 or XWayland and requires native libraries; on Ubuntu/Debian:
+
+```sh
+sudo apt install libx11-6 libice6 libsm6 libfontconfig1
+./desktop/AdidasGpx.Desktop
 ```
 
-Select a workout by number and choose a GPX output path. The input can also be a ZIP archive containing the directories. Dates are displayed in UTC.
+Other distributions may use different package names. A desktop file picker service (portal or GTK) must also be available. These archives are portable applications, not installers. They are unsigned; Windows or macOS may show publisher warnings. Signing/notarization is not configured in v1.0.0.
 
-5. Open [Strava file upload](https://www.strava.com/upload/select) and select the GPX. Check the resulting activity before uploading again to avoid duplicates.
+## Prepare your activity data
 
-## Commands
+1. Stop recording in adidas Running before copying files. Copy a consistent snapshot; do not edit or delete files on your phone.
+2. On Windows, connect and unlock your iPhone, install/open [Apple Devices](https://support.apple.com/en-us/120402), and trust your computer if prompted. Under your phone's **Files → Running**, save `RTSportActivities` and `RTSportActivitiesTraceData` into the same local parent directory. Include the database's `-wal` file when present. On macOS, use Finder's device file sharing where available. On Linux, obtain the copied folder using a supported phone transfer method on another machine if necessary.
+3. Keep this data outside the repository. Open the copied parent folder directly, or ZIP it without changing its internal layout:
 
-```powershell
-# List all valid workouts, including those without locally cached GPS.
-dotnet run --project src/AdidasGpx -- list "C:\private\adidas.zip"
-# Export by UUID shown in list. Substitute your own ID.
-dotnet run --project src/AdidasGpx -- export "C:\private\adidas.zip" "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa" "workout.gpx"
+```text
+Documents/
+  RTSportActivities/
+    sport-activities-<account>.sqlite
+    sport-activities-<account>.sqlite-wal  (if present)
+  RTSportActivitiesTraceData/
+    <activity-uuid>/traces/gps.bin
+```
+
+The application does not retrieve files from your phone or log into Adidas. A ZIP may contain an additional enclosing folder. Missing local traces cannot be recovered from simplified maps or reconstructed with invented coordinates.
+
+## Desktop usage
+
+1. Launch the desktop app and choose **Open ZIP…** or **Open folder…**.
+2. Review the activity date, sport, distance, duration, average pace and GPS availability. Dates and date filters use your computer's local time zone; both ends of a date range are inclusive. Pace uses recorded duration and distance, not inferred moving time.
+3. Search by sport, displayed date or activity ID. Use **Reset filters** to restore the full list.
+4. Click a row and choose **Export activity…**, or check rows and choose **Export selected…**. **Select visible GPS** selects the visible rows with a GPS file. Changing filters deselects hidden rows, so bulk export always applies to visible selections.
+5. Choose a new `.gpx` filename for an individual export, or an existing output folder for bulk export. Existing files are never overwritten. Bulk export skips existing files, continues past individual failures, and reports each outcome under **Details and export results**.
+
+“Available (unvalidated)” means `gps.bin` exists. Its structure, coordinates and timestamps are validated during export; successful exports show “Validated”. An activity without a GPS file remains visible but cannot be selected for export. Use **Cancel** to stop importing/exporting. Completed exports remain; incomplete GPX files are removed. Closing during work cancels it and waits for cleanup.
+
+The app displays import warnings for unreadable databases, invalid rows and duplicate IDs. Duplicate selection is deterministic: prefer a record with a local trace, then the first database in path order. Correct the source snapshot if conflicting metadata matters.
+
+## Run from source
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), clone the repository, and run from its root:
+
+```sh
+dotnet run --project src/AdidasGpx.Desktop -c Release
+```
+
+Close any running copy before rebuilding it on Windows, where the executable and loaded libraries can be locked.
+
+The desktop app contains no network client, telemetry, online maps or automatic uploads. A map preview is planned for v1.1.0; new Strava OAuth and credential management are planned for v1.2.0.
+
+## CLI compatibility
+
+The original CLI project and commands remain available. Substitute your own paths and an ID returned by `list`:
+
+```sh
+# Interactive selection
+dotnet run --project src/AdidasGpx -- "/private/adidas"
+# List activities, including those without GPS
+dotnet run --project src/AdidasGpx -- list "/private/adidas.zip"
+# Export one activity
+dotnet run --project src/AdidasGpx -- export "/private/adidas.zip" "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa" "workout.gpx"
 # Help
 dotnet run --project src/AdidasGpx -- --help
 ```
 
-Output files are not overwritten. A local GPS marker means the binary exists; the decoder validates its size, coordinates and timestamps on export. Missing or unsupported traces are rejected, never reconstructed with invented data.
+For a release package, replace `dotnet run --project src/AdidasGpx --` with `./cli/AdidasGpx` (Windows: `.\cli\AdidasGpx.exe`). CLI dates remain UTC and exit codes remain 0 for normal completion and 1 for errors. Recoverable import warnings go to stderr.
 
-## Optional Strava API upload
+### Existing optional Strava CLI upload
 
-The manual upload works without API credentials. For a programmatic upload, register your own application at [Strava API settings](https://www.strava.com/settings/api) and obtain an authorized, unexpired OAuth access token with `activity:write` using the [official OAuth flow](https://developers.strava.com/docs/authentication/). This CLI does **not** implement OAuth registration, login, consent or token refresh; bring your own token. Never post tokens or client secrets in issues or commits. Do not use someone else's credentials.
+Manual upload through the [Strava website](https://www.strava.com/upload/select) needs no API credentials. The existing CLI upload command is preserved and sends a GPX only when you explicitly run it. There is no Strava integration in the v1.0.0 desktop app.
+
+For CLI API upload, register your own app at [Strava API settings](https://www.strava.com/settings/api) and supply an unexpired OAuth token authorized for `activity:write`. Follow [Strava's official OAuth documentation](https://developers.strava.com/docs/authentication/). Login, token acquisition and refresh remain outside this version.
 
 PowerShell 7:
 
@@ -47,35 +103,45 @@ try {
 }
 ```
 
-This sends the chosen GPX only when you explicitly run `upload`, via the [official uploads API](https://developers.strava.com/docs/uploads/), and polls processing status for up to ten checks. If the status remains pending or fails, inspect Strava before retrying. No upload has been tested against a real account for this release.
+This uses the [official uploads API](https://developers.strava.com/docs/uploads/) and checks processing status up to ten times. Pending processing returns normally after displaying a warning; inspect Strava before retrying to avoid duplicates. Live account uploads have not been verified for v1.0.0. Never put tokens or client secrets in source files, screenshots, logs or issues.
 
-## Local format
+## Privacy, reliability and limitations
 
-See [FORMAT.md](FORMAT.md) for the observed byte layout. The input SQLite is copied to a temporary directory with its WAL before opening, so the original files are not edited. ZIP extraction is restricted to the activity database and GPS files. Temporary copies are removed when normal processing completes. A crash may leave a temporary copy; treat that as private data.
+- Activity processing is local. The CLI's explicit Strava upload is the only application network operation. NuGet package restore requires internet access when building from source.
+- Originals are not modified. SQLite and its WAL are copied before reading; selected ZIP contents are extracted into an application-owned temporary directory. A live/changing database is not a consistent snapshot: copy from a stopped activity recording first.
+- Temporary copies are removed on normal completion/source replacement. A crash, forced termination or filesystem lock may leave `adidas-gpx-*` folders in your OS temporary directory. These contain private data; remove only this app's abandoned folders after closing the app. Cleanup is ordinary deletion, not secure erasure.
+- ZIP imports are restricted to recognised databases/WALs and GPS files, with a 512 MiB selected-data limit and 100,000-entry limit. Database/WAL pairs are limited to 512 MiB, and individual GPS reads to 64 MiB. These bounds protect memory/disk usage and can reject unusually large datasets.
+- GPX preserves all decoded points, elevation and UTC millisecond timestamps. No smoothing, interpolation or pause inference is applied. Other platforms may recalculate distance, moving time, elevation and calories.
+- The observed binary layout requires at least two points. Unsupported layouts, incomplete traces, invalid coordinates and decreasing timestamps are rejected. See [FORMAT.md](FORMAT.md).
+- Only running (sport ID 1) and walking (19) have friendly mappings. Other sports remain numeric. Heart rate, cadence, additional formats, maps and automatic synchronization are outside v1.0.0.
+- Keep ZIPs, GPS files, databases, exported GPX and credentials outside Git. `.gitignore` helps but is not a guarantee. All automated fixtures are generated synthetic data.
 
-## Build and tests
+## Development and validation
 
 ```sh
-dotnet build src/AdidasGpx -c Release
-dotnet run --project tests/AdidasGpx.Tests -c Release
+dotnet build AdidasGpx.slnx -c Release
+dotnet test AdidasGpx.slnx -c Release
 ```
 
-The tests are a console test harness with synthetic SQLite and GPS fixtures, no real personal data. GitHub Actions builds and runs them on Windows, macOS and Linux. The .NET CLI requires a compatible .NET 10 SDK and NuGet access. The decoder was independently checked against an actual iOS export using Python; the C# build and tests must still be run on a machine with the SDK.
+The solution contains a shared `AdidasGpx.Core` library, the original `AdidasGpx` CLI, the Avalonia `AdidasGpx.Desktop` application, and two xUnit test projects. Tests cover synthetic SQLite/WAL and ZIP inputs, decoder boundaries, GPX precision and failure cleanup, batch results/cancellation, CLI compatibility, desktop filtering/selection/errors, and a headless window with real bindings.
 
-## Privacy and limitations
+CI builds and tests on Windows, Linux and macOS. Native file pickers, display scaling, OS packaging and platform launch behavior also need manual smoke checks on each target OS; headless tests do not establish those work. No real personal data or Strava account is required by the tests.
 
-- Keep source folders, ZIPs, GPS files and tokens outside the repository. `.gitignore` provides defense in depth, not a guarantee.
-- Only full cached `gps.bin` traces in the observed layout are supported. Older activities might have only a simplified map or no local trace at all. CSV and heart rate files are not decoded in this version.
-- GPX preserves stored GPS points, elevation and UTC timestamps. Strava may recalculate moving time, elevation, distance and calories. No guarantee of identical summaries or platform-specific awards.
-- Only sport IDs 1 (running) and 19 (walking) are mapped; other types are shown as numeric IDs. Verify the sport type in Strava after import.
-- No background sync, phone file retrieval automation, or batch export in this MVP.
+### Build a release archive locally
 
-## Roadmap
+Use PowerShell 7 (`pwsh`) on the matching target OS:
 
-- A desktop UI with date filtering and bulk export.
-- Optional Strava OAuth with secure local token handling and duplicate detection.
-- Additional trace formats, heart rate and automated tests against more app versions.
+```sh
+pwsh -File scripts/Package.ps1 -Runtime win-x64
+# Other targets: linux-x64, osx-x64, osx-arm64
+```
 
-## License
+Archives and checksums are written to `artifacts/packages/`. Native libraries remain alongside each executable; keep them together. Trimming and Native AOT are not enabled.
 
-MIT. See [LICENSE](LICENSE). Only source code and synthetic fixtures are intended for publication.
+The release workflow tests and packages all four targets. Manual workflow runs upload CI artifacts only; a future version tag also prepares a **draft** GitHub Release for maintainer review. It does not automatically publish the draft. Creating tags or publishing releases is a separate maintainer action.
+
+## Contributing and licence
+
+Use small, focused changes and synthetic fixtures. Run the solution tests before submitting a pull request. For bug reports, include the application version, OS, source layout and a redacted error message; do not attach real activity archives, GPS coordinates, account databases or tokens.
+
+MIT: see [LICENSE](LICENSE). Bundled dependencies have their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project is not affiliated with adidas, Runtastic, Apple or Strava.

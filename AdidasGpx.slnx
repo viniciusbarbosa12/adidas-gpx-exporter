@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AdidasGpx/AdidasGpx.csproj" />
+    <Project Path="src/AdidasGpx.Core/AdidasGpx.Core.csproj" />
+    <Project Path="src/AdidasGpx.Desktop/AdidasGpx.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AdidasGpx.Tests/AdidasGpx.Tests.csproj" />
+    <Project Path="tests/AdidasGpx.Desktop.Tests/AdidasGpx.Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

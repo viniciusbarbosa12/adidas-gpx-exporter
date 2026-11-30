@@ -27,6 +27,7 @@ try
         throw new ArgumentException("Invalid arguments. See --help.");
     using var source = ActivitySource.Open(list || export ? args[1] : args[0]);
     var activities = source.List();
+    foreach (var warning in source.Warnings) Console.Error.WriteLine($"Warning: {warning}");
     if (export)
     {
         var activity = activities.SingleOrDefault(a => a.Id.Equals(args[2], StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Activity ID not found.");
@@ -61,16 +62,13 @@ catch (Exception ex) when (ex is not OutOfMemoryException)
 static void Print(Activity a)
 {
     var km = a.DistanceMeters is { } d ? (d / 1000).ToString("F2", CultureInfo.InvariantCulture) + " km" : "-- km";
-    var duration = a.Duration?.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) ?? "--:--:--";
+    var duration = a.DurationText;
     Console.WriteLine($"{a.Start:yyyy-MM-dd HH:mm:ss} UTC | {a.Sport,-12} | {km,10} | {duration} | {(a.TracePath is null ? "no GPS" : "GPS")} | {a.Id}");
 }
 
 static void Export(Activity a, string path)
 {
-    if (a.TracePath is null) throw new InvalidDataException("No full GPS trace is cached locally for this activity.");
-    if (!path.EndsWith(".gpx", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Output must end in .gpx.");
-    var points = GpsTrace.Read(a.TracePath);
-    GpxWriter.Write(path, a, points);
-    Console.WriteLine($"Exported {points.Count} points to {Path.GetFullPath(path)}");
+    int count = ActivityExporter.Export(a, path);
+    Console.WriteLine($"Exported {count} points to {Path.GetFullPath(path)}");
     Console.WriteLine("Import: https://www.strava.com/upload/select");
 }

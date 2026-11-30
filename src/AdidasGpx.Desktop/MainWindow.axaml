@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AdidasGpx.Desktop"
+        x:Class="AdidasGpx.Desktop.MainWindow"
+        x:DataType="local:MainWindowViewModel"
+        Title="Adidas GPX Exporter" Width="1120" Height="780"
+        MinWidth="900" MinHeight="680" Background="#F4F6F8">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="28" RowSpacing="18">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="5">
+        <TextBlock Text="Your activities. Your GPX." FontSize="27" FontWeight="SemiBold" Foreground="#172D29" />
+        <TextBlock Text="Adidas Running GPX Exporter · unofficial · v1.0.0" Foreground="#566763" FontSize="13" />
+      </StackPanel>
+      <Border Grid.Column="1" Background="#E1F2E9" CornerRadius="16" Padding="14,7" VerticalAlignment="Top">
+        <TextBlock Text="LOCAL ONLY" Foreground="#176045" FontSize="11" FontWeight="Bold" />
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="1" Background="White" CornerRadius="10" Padding="18" BorderBrush="#DFE6E3" BorderThickness="1">
+      <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+          <Button Name="OpenZipButton" Content="Open ZIP…" Click="OpenZip" IsEnabled="{Binding IsIdle}" Classes="accent" />
+          <Button Grid.Column="1" Content="Open folder…" Click="OpenFolder" IsEnabled="{Binding IsIdle}" />
+          <StackPanel Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding SourceName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="Copied iOS Documents: RTSportActivities + RTSportActivitiesTraceData" FontSize="12" Foreground="#64736E" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Grid.Row="1" Text="Your source files stay unchanged. Nothing is uploaded or sent over the network." FontSize="12" Foreground="#64736E" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="2" Spacing="8" IsEnabled="{Binding IsIdle}">
+      <Grid ColumnDefinitions="*,180,180,Auto" ColumnSpacing="10">
+        <TextBox Name="SearchBox" Text="{Binding SearchText, Mode=TwoWay}" Watermark="Search sport, date or activity ID" VerticalContentAlignment="Center" AutomationProperties.Name="Search activities" />
+        <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding FromDate, Mode=TwoWay}" Watermark="From date" HorizontalAlignment="Stretch" AutomationProperties.Name="From date (local time)" />
+        <CalendarDatePicker Grid.Column="2" SelectedDate="{Binding ToDate, Mode=TwoWay}" Watermark="To date" HorizontalAlignment="Stretch" AutomationProperties.Name="To date (local time)" />
+        <Button Grid.Column="3" Content="Reset filters" Click="ResetFilters" />
+      </Grid>
+      <TextBlock Text="{Binding FilterError}" Foreground="#AB3434" FontSize="12" />
+    </StackPanel>
+
+    <Border Grid.Row="3" Background="White" CornerRadius="10" BorderBrush="#DFE6E3" BorderThickness="1" ClipToBounds="True">
+      <Grid RowDefinitions="Auto,*">
+        <Grid Margin="16,12" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <StackPanel VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" />
+            <TextBlock Text="Dates use your local time zone. Check rows for bulk export." Foreground="#64736E" FontSize="11" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Select visible GPS" Click="SelectVisible" IsEnabled="{Binding CanSelect}" FontSize="12" />
+          <Button Grid.Column="2" Content="Clear selection" Click="ClearSelection" IsEnabled="{Binding IsIdle}" FontSize="12" />
+        </Grid>
+        <DataGrid Name="ActivityGrid" Grid.Row="1" ItemsSource="{Binding Activities}" SelectedItem="{Binding CurrentActivity, Mode=TwoWay}"
+                  IsEnabled="{Binding IsIdle}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                  CanUserResizeColumns="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+                  BorderThickness="0" RowHeight="46" HeadersVisibility="Column" IsVisible="{Binding HasActivities}">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="✓" Width="48" CanUserSort="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="local:ActivityRow">
+                  <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding HasGps}" HorizontalAlignment="Center" AutomationProperties.Name="Select activity for bulk export" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Date · local" Binding="{Binding StartText}" SortMemberPath="Activity.Start" Width="170" />
+            <DataGridTextColumn Header="Sport" Binding="{Binding Sport}" Width="100" />
+            <DataGridTextColumn Header="Distance" Binding="{Binding DistanceText}" SortMemberPath="Activity.DistanceMeters" Width="100" />
+            <DataGridTextColumn Header="Duration" Binding="{Binding DurationText}" SortMemberPath="Activity.Duration" Width="100" />
+            <DataGridTextColumn Header="Avg. pace" Binding="{Binding PaceText}" SortMemberPath="Activity.PaceSecondsPerKm" Width="100" />
+            <DataGridTextColumn Header="GPS" Binding="{Binding GpsStatus}" Width="*" MinWidth="190" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel Grid.Row="1" IsVisible="{Binding ShowEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+          <TextBlock Text="{Binding EmptyText}" FontSize="20" FontWeight="SemiBold" Foreground="#28473E" TextAlignment="Center" />
+          <TextBlock Text="Open a supported source, or adjust your search and dates." Foreground="#64736E" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="4" Spacing="10">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+        <TextBlock Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#334F45" FontSize="12" Margin="0,0,10,0" />
+        <Button Grid.Column="1" Content="Cancel" Click="CancelOperation" IsVisible="{Binding IsBusy}" />
+        <Button Name="ExportCurrentButton" Grid.Column="2" Content="Export activity…" Click="ExportCurrent" IsEnabled="{Binding CanExportCurrent}" />
+        <Button Name="ExportSelectedButton" Grid.Column="3" Content="Export selected…" Click="ExportSelected" IsEnabled="{Binding CanExportSelected}" Classes="accent" />
+      </Grid>
+      <ProgressBar IsVisible="{Binding IsBusy}" Value="{Binding Progress}" IsIndeterminate="{Binding IsProgressIndeterminate}" Height="4" />
+      <Expander Header="Details and export results" IsVisible="{Binding HasDetails}" HorizontalAlignment="Stretch">
+        <TextBox Text="{Binding Details, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140" MinHeight="60" FontSize="12" />
+      </Expander>
+      <TextBlock Text="GPX keeps the stored GPS points, elevation and UTC timestamps. Existing files are never overwritten." FontSize="11" Foreground="#64736E" TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
+</Window>
